@@ -64,6 +64,7 @@ struct user_config {
   char *config_directory, // configuration directory name
       *cache_content;     // cache file content
   int read_enabled, write_enabled;
+  bool distro_set;
 };
 
 // reads the config file
@@ -102,7 +103,7 @@ struct configuration parse_config(struct info* user_info, struct user_config* us
 
   // reading the config file
   while (fgets(buffer, sizeof(buffer), config)) {
-    sscanf(buffer, "distro=%s", user_info->os_name);
+    if (sscanf(buffer, "distro=%63s", user_info->os_name) == 1) user_config_file->distro_set = true;
     if (sscanf(buffer, "image=\"%[^\"]\"", user_info->image_name)) {
       if (user_info->image_name[0] == '~') {                                                          // replacing the ~ character with the home directory
         memmove(&user_info->image_name[0], &user_info->image_name[1], strlen(user_info->image_name)); // remove the first char
@@ -307,6 +308,7 @@ void uwu_name(struct info* user_info) {
   else STRING_TO_UWU("slackware", "Swackwawe");
   else STRING_TO_UWU("solus", "sOwOlus");
   else STRING_TO_UWU("ubuntu", "Uwuntu");
+  else STRING_TO_UWU("uwuos", "UwU OS");
   else STRING_TO_UWU("void", "OwOid");
   else STRING_TO_UWU("xerolinux", "xuwulinux");
 
@@ -604,24 +606,26 @@ int read_cache(struct info* user_info) {
 }
 
 // prints logo (as ascii art) of the given system.
-int print_ascii(struct info* user_info) {
+int print_ascii(struct info* user_info, const char* logo) {
   FILE* file;
   char ascii_file[1024];
   // First tries to get ascii art file from local directory. Useful for debugging
-  sprintf(ascii_file, "./res/ascii/%s.txt", user_info->os_name);
+  sprintf(ascii_file, "./res/ascii/%s.txt", logo);
   LOG_V(ascii_file);
   file = fopen(ascii_file, "r");
   if (!file) { // if the file does not exist in the local directory, open it from the installation directory
     if (strcmp(user_info->os_name, "android") == 0)
-      sprintf(ascii_file, "/data/data/com.termux/files/usr/lib/uwufetch/ascii/%s.txt", user_info->os_name);
+      sprintf(ascii_file, "/data/data/com.termux/files/usr/lib/uwufetch/ascii/%s.txt", logo);
     else if (strcmp(user_info->os_name, "macos") == 0)
-      sprintf(ascii_file, "/usr/local/lib/uwufetch/ascii/%s.txt", user_info->os_name);
+      sprintf(ascii_file, "/usr/local/lib/uwufetch/ascii/%s.txt", logo);
     else
-      sprintf(ascii_file, "/usr/lib/uwufetch/ascii/%s.txt", user_info->os_name);
+      sprintf(ascii_file, "/usr/lib/uwufetch/ascii/%s.txt", logo);
     LOG_V(ascii_file);
 
     file = fopen(ascii_file, "r");
     if (!file) {
+      // A missing session logo should fall back to the installed distro logo.
+      if (strcmp(logo, user_info->os_name) != 0) return print_ascii(user_info, user_info->os_name);
       // Prevent infinite loops
       if (strcmp(user_info->os_name, "unknown") == 0) {
         LOG_E("No\nunknown\nascii\nfile\n\n\n\n");
@@ -629,7 +633,7 @@ int print_ascii(struct info* user_info) {
       }
       sprintf(user_info->os_name, "unknown"); // current os is not supported
       LOG_V(user_info->os_name);
-      return print_ascii(user_info);
+      return print_ascii(user_info, user_info->os_name);
     }
   }
   char buffer[256]; // line buffer
@@ -680,7 +684,7 @@ void list(char* arg) {
 				 "    "RED"RHEL "NORMAL"based:\n"
 				 "      "BLUE"fedora, "GREEN"rocky\n\n"
 				 "    "NORMAL"Other/spare distributions:\n"
-				 "      "BLUE"alpine, "PINK"femboyos, gentoo, "MAGENTA"slackware, "WHITE"solus, "GREEN"void, opensuse-leap, android, "YELLOW"gnu, guix, "BLUE"windows, "WHITE"unknown\n\n",
+				 "      "BLUE"alpine, "PINK"femboyos, gentoo, uwuos, "MAGENTA"slackware, "WHITE"solus, "GREEN"void, opensuse-leap, android, "YELLOW"gnu, guix, "BLUE"windows, "WHITE"unknown\n\n",
 				 arg); // Other/spare distributions colors
   // clang-format on
 }
@@ -824,8 +828,16 @@ int main(int argc, char* argv[]) {
 
   uwufy_all(&user_info);
 
+  // Paw Desktop can run on other distros. Keep the OS field and explicit logo choices.
+  const char* desktop = getenv("XDG_CURRENT_DESKTOP");
+  const char* session = getenv("XDG_SESSION_DESKTOP");
+  const char* logo    = user_info.os_name;
+  if (!custom_distro_name && !user_config_file.distro_set &&
+      ((desktop && strcmp(desktop, "Paw:UwU") == 0) || (session && strcmp(session, "paw") == 0)))
+    logo = "uwuos";
+
   // print ascii or image and align cursor for print_info()
-  printf("\033[%dA", config_flags.show_image ? print_image(&user_info) : print_ascii(&user_info));
+  printf("\033[%dA", config_flags.show_image ? print_image(&user_info) : print_ascii(&user_info, logo));
 
   // print info and move cursor down if the number of printed lines is smaller that the default image height
   int to_move = 9 - print_info(&config_flags, &user_info);
