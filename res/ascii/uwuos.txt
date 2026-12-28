@@ -1,0 +1,9 @@
+  {MAGENTA}▓▓▓▓▓▓  ▓▓▓▓▓▓
+ {MAGENTA}▓{LPINK}▒▒▒▒▒▒{MAGENTA}▓▓{LPINK}▒▒▒▒▒▒{MAGENTA}▓
+{MAGENTA}▓{LPINK}▒▒▒▒▒{WHITE}████{LPINK}▒▒▒▒▒▒▒{MAGENTA}▓
+{MAGENTA}▓{LPINK}▒▒▒{WHITE}██{PINK}░░{WHITE}█{PINK}░░{WHITE}██{LPINK}▒▒▒▒{MAGENTA}▓
+ {MAGENTA}▓{WHITE}█████████{PINK}░░{WHITE}█{LPINK}▒▒{MAGENTA}▓
+  {MAGENTA}▓{WHITE}██{PINK}░░░░{WHITE}██████{MAGENTA}▓
+    {MAGENTA}▓{WHITE}██{PINK}░░░{WHITE}█{PINK}░░{MAGENTA}▓
+      {MAGENTA}▓{WHITE}████{MAGENTA}▓
+        {MAGENTA}▓▓
